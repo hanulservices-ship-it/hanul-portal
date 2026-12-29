@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="robots" content="noindex, nofollow">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hanul Service Studio - Portal</title>
+    <!-- Brand Font: Poppins -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-main: #f1f2f2;
+            --primary-accent: #27a9e1;
+            --secondary-blue: #1d75bd;
+            --pale-divider: #c7eafb;
+            --text-primary: #1c1c1c;
+            --text-secondary: #231f20;
+            --text-small: #58595b;
+            --text-title: #ffffff;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            background: var(--bg-main); 
+            color: var(--text-secondary); 
+            padding: 24px 16px; 
+        }
+
+        .workspace { max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: 1fr; gap: 24px; }
+        @media (min-width: 850px) { .workspace { grid-template-columns: 1.1fr 0.9fr; } }
+
+        .panel-card { 
+            background: #ffffff; 
+            border: 1px solid var(--pale-divider); 
+            border-radius: 16px; 
+            padding: 24px; 
+            box-shadow: 0 4px 20px -2px rgba(35, 31, 32, 0.05); 
+            height: fit-content; 
+        }
+        .panel-title { 
+            font-size: 24px; 
+            font-weight: 700; 
+            letter-spacing: -0.5px; 
+            color: var(--text-primary);
+            margin-bottom: 20px; 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+        }
+        
+        .section-divider { 
+            font-size: 13px; 
+            font-weight: 600; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px; 
+            color: var(--primary-accent); 
+            margin: 24px 0 16px 0; 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+        }
+        .section-divider::after { content: ''; flex: 1; height: 1px; background: var(--pale-divider); }
+
+        .field { margin-bottom: 16px; position: relative; }
+        label { display: block; font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
+        
+        input[type="text"], input[type="number"], input[type="date"], select, textarea {
+            width: 100%; 
+            padding: 12px 14px; 
+            border: 1px solid var(--pale-divider); 
+            border-radius: 10px; 
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px; 
+            font-weight: 400; 
+            transition: all 0.2s; 
+            color: var(--text-secondary); 
+            background: #fff;
+        }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-accent); box-shadow: 0 0 0 3px rgba(39, 169, 225, 0.15); }
+        input.field-error, textarea.field-error { border-color: var(--danger); background-color: #fef2f2; }
+        
+        /* Styled 3-line Textarea to replace input box */
+        textarea#productName { 
+            padding: 14px 45px 14px 14px !important; 
+            font-size: 17px !important; 
+            font-weight: 600 !important;
+            border-color: #a3e0f9;
+            color: #0f172a;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        .numeric-input-wrapper, .text-input-wrapper { position: relative; display: flex; align-items: center; width: 100%; }
+        .inline-clear-btn {
+            position: absolute; right: 12px; background: #cbd5e1; color: #fff; border: none; 
+            width: 20px; height: 20px; border-radius: 50%; font-size: 10px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; transition: background 0.2s;
+            z-index: 5;
+        }
+        .inline-clear-btn:hover { background: var(--danger); }
+        
+        /* Adjust alignment for clear button in textarea layout */
+        textarea#productName + .inline-clear-btn {
+            top: 14px;
+            transform: none;
+        }
+
+        .media-frame-container {
+            width: 100%; max-width: 320px; height: 320px; border: 2px dashed var(--pale-divider); border-radius: 12px;
+            background: #1e293b; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; overflow: hidden; position: relative; cursor: pointer; transition: all 0.2s; margin: 0 auto;
+        }
+        .media-frame-container:hover { border-color: var(--primary-accent); }
+        
+        .frame-layer-target { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 3; pointer-events: none; }
+        .photo-layer-target { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1; display: none; background-color: #1e293b; }
+
+        .media-placeholder { text-align: center; color: #94a3b8; font-size: 14px; font-weight: 500; padding: 24px; z-index: 2; }
+        .media-placeholder i { font-size: 32px; color: var(--primary-accent); margin-bottom: 8px; display: block; }
+        
+        .ocr-loader {
+            display: none; position: absolute; inset: 0; background: rgba(28, 28, 28, 0.95);
+            color: #fff; flex-direction: column; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; gap: 8px; z-index: 10;
+        }
+        .ocr-loader i { animation: spin 1s linear infinite; font-size: 20px; color: var(--primary-accent); }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .suggestion-box {
+            background: #f8fafc; border: 1px dashed var(--pale-divider); border-radius: 10px; padding: 12px; margin-top: 8px; display: none; flex-direction: column; gap: 6px;
+        }
+        .suggestion-title { font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--text-small); letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px; }
+        .suggestion-btn {
+            background: #ffffff; border: 1px solid var(--pale-divider); padding: 8px 12px; text-align: left; border-radius: 6px; font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; color: var(--text-secondary); display: block; width: 100%;
+        }
+        .suggestion-btn:hover { border-color: var(--secondary-blue); background: rgba(39, 169, 225, 0.05); }
+        .suggestion-tag { font-size: 11px; font-weight: 600; background: var(--pale-divider); color: var(--secondary-blue); padding: 2px 6px; border-radius: 4px; margin-right: 6px; text-transform: uppercase; }
+
+        .radio-group { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+        .radio-item { flex: 1; position: relative; min-width: 65px; }
+        .radio-item input { position: absolute; opacity: 0; width: 0; height: 0; }
+        .radio-label { 
+            display: block; text-align: center; background: #ffffff; border: 2px solid var(--pale-divider); 
+            padding: 12px 8px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600; 
+            transition: all 0.2s; color: var(--text-secondary);
+        }
+        .radio-item input:checked + .radio-label { 
+            background: var(--primary-accent); border-color: var(--primary-accent); color: var(--text-title);
+            box-shadow: 0 4px 12px rgba(39, 169, 225, 0.2);
+        }
+
+        .custom-fee-field {
+            display: none;
+            margin-top: 10px;
+        }
+
+        .dashboard { display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; background: rgba(39, 169, 225, 0.04); border: 1px solid var(--pale-divider); padding: 16px; border-radius: 12px; margin-bottom: 20px; }
+        .dash-cell { display: flex; flex-direction: column; justify-content: center; }
+        .dash-cell.border-r { border-right: 1px solid var(--pale-divider); padding-right: 10px; }
+        .dash-num { font-size: 18px; font-weight: 700; color: var(--text-primary); }
+        .dash-num.green { color: #10b981; }
+        .dash-num.red { color: var(--danger); }
+
+        .sticky-panel { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 48px); overflow-y: auto; padding-right: 2px; }
+        .output-box { background: #1c1c1c; color: var(--text-title); border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px -5px rgba(28, 28, 28, 0.2); position: relative; }
+        .output-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .output-label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; font-weight: 600; }
+        .char-counter { font-size: 12px; font-weight: 600; color: #94a3b8; background: #2d2d2d; padding: 2px 8px; border-radius: 20px; border: 1px solid #444; }
+        
+        .code-area { font-family: 'Courier New', Courier, monospace; font-size: 13px; line-height: 1.6; white-space: pre-wrap; background: #231f20; padding: 16px; border-radius: 10px; border: 1px solid #444; max-height: 260px; overflow-y: auto; color: #e2e8f0; user-select: text; -webkit-user-select: text; }
+        .code-area.empty-state { color: #64748b; font-style: italic; font-family: 'Poppins', sans-serif; display: flex; align-items: center; justify-content: center; text-align: center; height: 140px; }
+
+        .btn { width: 100%; border: none; padding: 14px; border-radius: 10px; font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
+        .btn-copy { background: var(--primary-accent); color: var(--text-title); }
+        .btn-copy:hover { background: var(--secondary-blue); }
+        
+        .btn-image { background: transparent; border: 2px solid var(--secondary-blue); color: var(--secondary-blue); }
+        .btn-image:hover { background: rgba(29, 117, 189, 0.08); }
+        
+        .btn-submit { background: #10b981; color: var(--text-title); }
+        .btn-submit:hover { background: #059669; }
+        
+        .btn-clear { background: transparent; color: var(--secondary-blue); font-size: 13px; font-weight: 600; width: auto; padding: 4px 8px; cursor: pointer; border: none; }
+        .btn-clear:hover { text-decoration: underline; }
+        
+        .action-link-container { display: flex; justify-content: center; margin-top: 8px; }
+    </style>
+</head>
+<body>
+
+    <div class="workspace">
+        
+        <div class="panel-card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 class="panel-title"><i class="fa-solid fa-calculator" style="color: var(--primary-accent)"></i> Quotation Hub</h2>
+                <button type="button" class="btn-clear" id="clearBtn"><i class="fa-solid fa-rotate-left"></i> Reset Fields</button>
+            </div>
+
+            <form id="pricingForm" novalidate>
+                <div class="section-divider">1. Auto-Scan & Graphic Framer (500x500)</div>
+                <div class="field">
+                    <div class="media-frame-container" id="dropFrame" onclick="document.getElementById('imageInput').click()">
+                        <div class="ocr-loader" id="ocrLoader">
+                            <i class="fa-solid fa-circle-notch"></i>
+                            <span id="ocrStatusMsg">Scanning text from image...</span>
+                        </div>
+                        <div class="media-placeholder" id="mediaPlaceholder">
+                            <i class="fa-solid fa-image"></i>
+                            Drop screenshot to scan text & fit 500x500 square frame
+                        </div>
+                        
+                        <!-- Layer Elements -->
+                        <img id="photoLayer" class="photo-layer-target" alt="Product source">
+                        <img id="frameLayer" class="frame-layer-target" crossorigin="anonymous" alt="Overlay template frame">
+                    </div>
+                    <input type="file" id="imageInput" accept="image/*" style="display: none;">
+                    
+                    <div class="action-link-container">
+                        <button type="button" class="btn-clear" id="pasteClipboardBtn"><i class="fa-solid fa-clipboard"></i> Paste from Clipboard</button>
+                    </div>
+                </div>
+
+                <div class="section-divider">2. Calculator Logic (Raw Sheet Pricing)</div>
+                
+                <div class="field">
+                    <label>Item Price (KRW)</label>
+                    <div class="numeric-input-wrapper">
+                        <input type="number" id="itemPrice" value="" placeholder="e.g. 12900" inputmode="numeric" pattern="[0-9]*" required>
+                        <button type="button" class="inline-clear-btn" id="clearPriceBtn" title="Clear price"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Korea Delivery Fee</label>
+                    <div class="radio-group">
+                        <div class="radio-item">
+                            <input type="radio" name="deliveryFee" id="f2500" value="2500">
+                            <label for="f2500" class="radio-label">2500</label>
+                        </div>
+                        <div class="radio-item">
+                            <input type="radio" name="deliveryFee" id="f3000" value="3000">
+                            <label for="f3000" class="radio-label">3000</label>
+                        </div>
+                        <div class="radio-item">
+                            <input type="radio" name="deliveryFee" id="f3500" value="3500">
+                            <label for="f3500" class="radio-label">3500</label>
+                        </div>
+                        <div class="radio-item">
+                            <input type="radio" name="deliveryFee" id="f0" value="0">
+                            <label for="f0" class="radio-label">0</label>
+                        </div>
+                        <div class="radio-item">
+                            <input type="radio" name="deliveryFee" id="f5000" value="5000">
+                            <label for="f5000" class="radio-label">5000</label>
+                        </div>
+                        <div class="radio-item">
+                            <input type="radio" name="deliveryFee" id="fCustom" value="custom">
+                            <label for="fCustom" class="radio-label">Custom</label>
+                        </div>
+                    </div>
+
+                    <div class="custom-fee-field" id="customFeeField">
+                        <label for="customDeliveryFee">Custom Korea Delivery Fee (KRW)</label>
+                        <input type="number" id="customDeliveryFee" placeholder="Enter delivery fee manually" min="0" step="1" inputmode="numeric">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Bulk MOQ Baseline (KRW)</label>
+                    <input type="number" id="bulkBaseline" value="50000" min="1" step="1" inputmode="numeric" placeholder="Default: 50000">
+                </div>
+
+                <div class="dashboard">
+                    <div class="dash-cell border-r">
+                        <label style="margin:0; font-size: 13px; color: var(--text-small);">Calculated Bulk MOQ</label>
+                        <span class="dash-num" id="lblBulkQty">--</span>
+                    </div>
+                    <div class="dash-cell">
+                        <label style="margin:0; font-size: 13px; color: var(--text-small);">Raw Regular / Special</label>
+                        <div>
+                            <span class="dash-num green" id="lblRegPHP">₱0.00</span> 
+                            <span style="color: var(--text-small); font-weight:600;">/</span> 
+                            <span class="dash-num red" id="lblSpecPHP">₱0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-divider">3. Catalog Metadata</div>
+
+                <div class="field">
+                    <label>First Press Gift Benefit</label>
+                    <select id="firstPressGift">
+                        <option value="yes" selected>Yes, include benefit tag (1000008401)</option>
+                        <option value="no">No benefit tag (1000008402)</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Product Title Name</label>
+                    <div class="text-input-wrapper">
+                        <!-- Changed from Input to a 3-lined spacious Textarea -->
+                        <textarea id="productName" rows="3" placeholder="Upload an image or type catalog name here..." required></textarea>
+                        <button type="button" class="inline-clear-btn" id="clearNameBtn" title="Clear title name"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    
+                    <div class="suggestion-box" id="suggestionBox">
+                        <div class="suggestion-title"><i class="fa-solid fa-magic"></i> Formatting Suggestions:</div>
+                        <button type="button" class="suggestion-btn" id="sugBtnTranslate"></button>
+                        <button type="button" class="suggestion-btn" id="sugBtnCleaned"></button>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Release Date</label>
+                    <input type="date" id="releaseDate" value="" required>
+                </div>
+            </form>
+        </div>
+
+        <div class="sticky-panel">
+            <div class="output-box">
+                <div class="output-header">
+                    <span class="output-label"><i class="fa-solid fa-eye"></i> Rounded Template Preview</span>
+                    <span class="char-counter" id="charCounter">0 / 280 ch</span>
+                </div>
+                <div class="code-area empty-state" id="templateBox">Your completed social template will preview here in real-time once you enter item details...</div>
+            </div>
+
+            <button type="button" class="btn btn-copy" id="copyBtn">
+                <i class="fa-solid fa-copy"></i> Copy Text Template
+            </button>
+            <button type="button" class="btn btn-image" id="downloadImgBtn">
+                <i class="fa-solid fa-file-image"></i> Save Fitted Square Photo
+            </button>
+            <button type="submit" form="pricingForm" class="btn btn-submit" id="submitBtn">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Sync Raw Prices to Sheet
+            </button>
+        </div>
+
+    </div>
+
+    <canvas id="renderCanvas" width="500" height="500" style="display:none;"></canvas>
+
+    <script>
+        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbw5AKG--p8hKuvfL30wZ9Bc1CzIRS-C9ccZ6KJKSHwdn-KJSP9fFmoZJrW6FuZVZEMN/exec';
+
+        const FRAME_WITH_GIFT = "https://i.imgur.com/bBus56a.png";
+        const FRAME_WITHOUT_GIFT = "https://i.imgur.com/mCOiC9a.png";
+
+        const itemPrice = document.getElementById('itemPrice');
+        const clearPriceBtn = document.getElementById('clearPriceBtn');
+        const clearNameBtn = document.getElementById('clearNameBtn');
+        const firstPressGift = document.getElementById('firstPressGift');
+        const productName = document.getElementById('productName');
+        const releaseDate = document.getElementById('releaseDate');
+        const templateBox = document.getElementById('templateBox');
+        const charCounter = document.getElementById('charCounter');
+        const suggestionBox = document.getElementById('suggestionBox');
+
+        // New calculator controls
+        const customDeliveryFee = document.getElementById('customDeliveryFee');
+        const customFeeField = document.getElementById('customFeeField');
+        const bulkBaseline = document.getElementById('bulkBaseline');
+
+        const imageInput = document.getElementById('imageInput');
+        const dropFrame = document.getElementById('dropFrame');
+        const photoLayer = document.getElementById('photoLayer');
+        const frameLayer = document.getElementById('frameLayer');
+        const mediaPlaceholder = document.getElementById('mediaPlaceholder');
+        const ocrLoader = document.getElementById('ocrLoader');
+        const ocrStatusMsg = document.getElementById('ocrStatusMsg');
+        const downloadImgBtn = document.getElementById('downloadImgBtn');
+        const renderCanvas = document.getElementById('renderCanvas');
+        const pasteClipboardBtn = document.getElementById('pasteClipboardBtn');
+        const pricingForm = document.getElementById('pricingForm');
+
+        const translationDictionary = {
+            '미니 1집': '1st Mini Album', '미니 2집': '2nd Mini Album', '미니 3집': '3rd Mini Album', '미니 4집': '4th Mini Album', '미니 5집': '5th Mini Album',
+            '정규 1집': '1st Album', '정규 2집': '2nd Album', '정규 3집': '3rd Album', '싱글 1집': '1st Single Album', '싱글 2집': '2nd Single Album', '싱글 3집': '3rd Single Album',
+            '미개봉': 'Sealed', '앨범': 'Album', '포카': 'Photocard'
+        };
+
+        function cleanKRW(val) {
+            return parseFloat(val.toString().replace(/[^0-9.]/g, '')) || 0;
+        }
+
+        function roundUpTo5(value) {
+            const remainder = value % 5;
+            if (remainder > 0 && remainder <= 0.5) { return Math.floor(value); }
+            return Math.ceil(value / 5) * 5;
+        }
+
+        function formatCaseStyle(text) {
+            let upper = text.toUpperCase();
+            const albumPattern = /(\b\d+(?:ST|ND|RD|TH)\s+(?:MINI|EP|REGULAR|SINGLE)\s+ALBUM\b|\bO\.S\.T\s+ALBUM\b|\b\d+(?:ST|ND|RD|TH)\s+ALBUM\b|\bALBUM\b)/gi;
+            return upper.replace(albumPattern, (match) => match.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()));
+        }
+
+        function structuralClean(text) {
+            let processed = text;
+            const verRegex = /[\[\(]([^\]\)]*(?:ver|version|버전)[^\]\)]*)[\]\)]/gi;
+            let versionMatch = verRegex.exec(processed);
+            let versionString = "";
+            if (versionMatch) {
+                versionString = ` (${versionMatch[1].trim()})`;
+                processed = processed.replace(versionMatch[0], ""); 
+            }
+            processed = processed.replace(/\(([^)]+)\)/g, '[$1]');
+            return formatCaseStyle(processed.replace(/\s+/g, ' ').trim() + versionString);
+        }
+
+        function checkKoreanTranslation(text) {
+            if (!text.trim()) { suggestionBox.style.display = 'none'; return; }
+            const hasKorean = /[\uac00-\ud7af\u3130-\u318f]/gi.test(text);
+            let translatedText = text;
+            let changesMade = false;
+
+            Object.keys(translationDictionary).forEach(koreanKey => {
+                if (text.includes(koreanKey)) {
+                    translatedText = translatedText.replaceAll(koreanKey, translationDictionary[koreanKey]);
+                    changesMade = true;
+                }
+            });
+
+            const fullTranslatedClean = structuralClean(translatedText);
+            const originalStructuredClean = structuralClean(text);
+
+            if (hasKorean && changesMade) {
+                document.getElementById('sugBtnTranslate').style.display = 'block';
+                document.getElementById('sugBtnTranslate').innerHTML = `<span class="suggestion-tag">Auto-Translate</span> ${fullTranslatedClean}`;
+                document.getElementById('sugBtnTranslate').onclick = () => { productName.value = fullTranslatedClean; suggestionBox.style.display = 'none'; calculateAndRender(); };
+            } else {
+                document.getElementById('sugBtnTranslate').style.display = 'none';
+            }
+
+            if (originalStructuredClean.toUpperCase() !== text.toUpperCase()) {
+                document.getElementById('sugBtnCleaned').style.display = 'block';
+                document.getElementById('sugBtnCleaned').innerHTML = `<span class="suggestion-tag">Format Style</span> ${originalStructuredClean}`;
+                document.getElementById('sugBtnCleaned').onclick = () => { productName.value = originalStructuredClean; suggestionBox.style.display = 'none'; calculateAndRender(); };
+                suggestionBox.style.display = 'flex';
+            } else if (!hasKorean || !changesMade) {
+                suggestionBox.style.display = 'none';
+            }
+        }
+
+        function tryParseReleaseDate(text) {
+            const longDateRegex = /\b(202[5-9])[\.\-\/](0[1-9]|1[0-2])[\.\-\/](0[1-9]|[12]\d|3[01])\b/;
+            const shortDateRegex = /\b([256][0-9])(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\b/;
+
+            let match = longDateRegex.exec(text);
+            if (match) {
+                releaseDate.value = `${match[1]}-${match[2]}-${match[3]}`;
+                return;
+            }
+            match = shortDateRegex.exec(text);
+            if (match) {
+                const century = "20";
+                releaseDate.value = `${century}${match[1]}-${match[2]}-${match[3]}`;
+            }
+        }
+
+        function buildTemplate(giftPrefix, prodName, cleanDate, regPrice, bulkQty, specPrice, includeHelpLine, hashtagLine) {
+            const helpBlock = includeHelpLine ? `\n💬 Help : www.hanulservices.com/cs-talk` : '';
+            const standardPriceLine = (!regPrice || regPrice === specPrice) ? '' : `💸 1 ea+ : P${regPrice}\n`;
+            
+            // Fixed line break gap layout: changed from '\n\n' to '\n' to sit flush right under Release Date
+            return `[PRE-ORDER] 🛒\n${giftPrefix}${prodName}\n📅 RD: ${cleanDate}\n${standardPriceLine}🔥 ${bulkQty} ea+ : P${specPrice} ${(!regPrice || regPrice === specPrice) ? '' : '(Bulk rate!)'}\n\n🚚 Sea (PH) | Air (PH & Intl)\n📦 Direct Shipment | No need consol\n\n📝 Order : order.hanulservices.com${helpBlock}\n\n${hashtagLine}`;
+        }
+
+        function calculateAndRender() {
+            const parsedPrice = cleanKRW(itemPrice.value);
+            const activeRadio = document.querySelector('input[name="deliveryFee"]:checked');
+
+            // Get selected delivery fee, including manual custom amount
+            const isCustomFee = activeRadio && activeRadio.value === 'custom';
+            customFeeField.style.display = isCustomFee ? 'block' : 'none';
+
+            const shippingFee = isCustomFee
+                ? cleanKRW(customDeliveryFee.value)
+                : (activeRadio ? parseFloat(activeRadio.value) : 0);
+
+            // Editable baseline; defaults to 50,000 if left blank or invalid
+            const baselineValue = cleanKRW(bulkBaseline.value);
+            const baseline = baselineValue > 0 ? baselineValue : 50000;
+
+            let rawRegularPHP = (parsedPrice + shippingFee) * 0.050;
+            let rawSpecialPHP = parsedPrice * 0.050;
+            let bulkQty = '--';
+
+            if (parsedPrice > 0) {
+                if (parsedPrice < baseline && shippingFee === 0) {
+                    bulkQty = 1;
+                } else {
+                    bulkQty = Math.ceil(baseline / parsedPrice);
+                }
+            }
+
+            document.getElementById('lblBulkQty').innerText = bulkQty !== '--' ? `${bulkQty} ea+` : '--';
+            document.getElementById('lblRegPHP').innerText = `₱${rawRegularPHP.toFixed(2)}`;
+            document.getElementById('lblSpecPHP').innerText = `₱${rawSpecialPHP.toFixed(2)}`;
+
+            const targetFrameSrc = firstPressGift.value === 'yes' ? FRAME_WITH_GIFT : FRAME_WITHOUT_GIFT;
+            if (frameLayer.getAttribute('src') !== targetFrameSrc) {
+                frameLayer.src = targetFrameSrc;
+            }
+
+            if (!parsedPrice && !productName.value && !releaseDate.value) {
+                templateBox.innerText = "Your completed social template will preview here in real-time once you enter item details...";
+                templateBox.classList.add('empty-state');
+                charCounter.innerText = "0 / 280 ch";
+                charCounter.style.color = '#94a3b8';
+                return { bulkQty, rawRegularPHP, rawSpecialPHP, parsedPrice, shippingFee, generatedTxt: "" };
+            }
+
+            templateBox.classList.remove('empty-state');
+            
+            let roundedRegularPHP = (parsedPrice < baseline && shippingFee === 0) ? "" : roundUpTo5(rawRegularPHP);
+            const roundedSpecialPHP = roundUpTo5(rawSpecialPHP);
+            const giftPrefix = firstPressGift.value === 'yes' ? '[🎁] ' : '';
+            const cleanDate = releaseDate.value ? releaseDate.value : 'YYYY-MM-DD';
+
+            const upperTitle = productName.value.toUpperCase();
+            let tags = upperTitle.includes('ALBUM') ? ['#wts', '#lfb', '#ph', '#go'] : ['#wts', '#lfb', '#ph', '#go', '#korea', '#magazine'];
+            if (upperTitle.includes('KOREA')) { tags = tags.filter(tag => tag !== '#korea'); }
+
+            const finalHashtagLine = tags.join(' ');
+            let generatedTxt = buildTemplate(giftPrefix, productName.value || '[Product Name]', cleanDate, roundedRegularPHP, bulkQty, roundedSpecialPHP, true, finalHashtagLine);
+
+            if (generatedTxt.length > 280) {
+                generatedTxt = buildTemplate(giftPrefix, productName.value || '[Product Name]', cleanDate, roundedRegularPHP, bulkQty, roundedSpecialPHP, false, finalHashtagLine);
+            }
+
+            charCounter.innerText = `${generatedTxt.length} / 280 ch`;
+            charCounter.style.color = generatedTxt.length > 280 ? '#ef4444' : '#94a3b8';
+            templateBox.innerText = generatedTxt;
+            
+            return { bulkQty, rawRegularPHP, rawSpecialPHP, parsedPrice, shippingFee, roundedRegularPHP, generatedTxt };
+        }
+
+        function processImageFile(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                photoLayer.src = event.target.result;
+                photoLayer.style.display = 'block';
+                mediaPlaceholder.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+
+            ocrLoader.style.display = 'flex';
+            ocrStatusMsg.innerText = "Running OCR scan engine...";
+
+            Tesseract.recognize(file, 'kor+eng', { logger: m => { if(m.status === 'recognizing') ocrStatusMsg.innerText = `Scanning lines: ${Math.round(m.progress * 100)}%`; } })
+            .then(({ data: { text } }) => {
+                ocrLoader.style.display = 'none';
+                let cleanText = text.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+                if (cleanText) {
+                    productName.value = cleanText;
+                    checkKoreanTranslation(cleanText);
+                    tryParseReleaseDate(cleanText);
+                    calculateAndRender();
+                }
+            }).catch(err => {
+                ocrLoader.style.display = 'none';
+                alert("OCR failure: " + err.message);
+            });
+        }
+
+        imageInput.addEventListener('change', (e) => processImageFile(e.target.files[0]));
+
+        pasteClipboardBtn.addEventListener('click', async () => {
+            try {
+                const clipboardItems = await navigator.clipboard.read();
+                for (const item of clipboardItems) {
+                    for (const type of item.types) {
+                        if (type.startsWith('image/')) {
+                            const blob = await item.getType(type);
+                            const file = new File([blob], "clipboard-image.png", { type });
+                            processImageFile(file);
+                            return;
+                        }
+                    }
+                }
+                alert("No image payload found in your clipboard memory. Please take a snapshot first.");
+            } catch (err) {
+                alert("Clipboard API blocked. Alternatively, simply use the drag-and-drop file wrapper window.");
+            }
+        });
+
+        // Operational Sheets Sync Function
+        pricingForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            let hasErrors = false;
+            
+            const requiredInputs = [itemPrice, productName, releaseDate];
+            requiredInputs.forEach(input => {
+                if (!input.value.trim()) {
+                    input.classList.add('field-error');
+                    hasErrors = true;
+                } else {
+                    input.classList.remove('field-error');
+                }
+            });
+
+            if (hasErrors) {
+                alert("Aborted: Please fill out the missing required fields highlighted in red before syncing with your database sheet.");
+                return;
+            }
+
+            const data = calculateAndRender();
+            const submitBtn = document.getElementById('submitBtn');
+            
+            submitBtn.disabled = true;
+            submitBtn.style.opacity = "0.7";
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Syncing Row...';
+
+            fetch(WEB_APP_URL, {
+                method: "POST",
+                // Sending as text/plain bypasses the browser's strict CORS blocking
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({
+                    productName: productName.value,
+                    parsedPrice: data.parsedPrice,
+                    shippingFee: data.shippingFee,
+                    bulkQty: data.bulkQty !== '--' ? data.bulkQty : 0,
+                    releaseDate: releaseDate.value,
+                    giftTag: firstPressGift.value === 'yes' ? '1000008401' : '1000008402'
+                })
+            })
+            .then(response => response.text())
+            .then(() => {
+                alert("Data row successfully synced with your Hanul Google Sheet database!");
+                submitBtn.disabled = false;
+                submitBtn.style.opacity = "1";
+                submitBtn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Sync Raw Prices to Sheet';
+            })
+            .catch(err => {
+                alert("Network error: Sync connection failed.");
+                console.error(err);
+                submitBtn.disabled = false;
+                submitBtn.style.opacity = "1";
+                submitBtn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Sync Raw Prices to Sheet';
+            });
+        });
+
+        [itemPrice, productName, releaseDate].forEach(el => {
+            el.addEventListener('input', () => el.classList.remove('field-error'));
+        });
+
+        downloadImgBtn.addEventListener('click', function() {
+            if (!photoLayer.src || photoLayer.style.display === 'none') {
+                alert("Please drop or upload a product photo first before downloading graphics.");
+                return;
+            }
+
+            const ctx = renderCanvas.getContext('2d');
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(0, 0, 500, 500);
+
+            const imgAspect = photoLayer.naturalWidth / photoLayer.naturalHeight;
+            let drawWidth = 500; let drawHeight = 500;
+            let startX = 0; let startY = 0;
+
+            if (imgAspect > 1) {
+                drawWidth = 500; drawHeight = 500 / imgAspect;
+                startY = (500 - drawHeight) / 2;
+            } else {
+                drawHeight = 500; drawWidth = 500 * imgAspect;
+                startX = (500 - drawWidth) / 2;
+            }
+
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, 500, 500); 
+
+            ctx.drawImage(photoLayer, startX, startY, drawWidth, drawHeight);
+
+            try {
+                ctx.drawImage(frameLayer, 0, 0, 500, 500);
+                const downloadLink = document.createElement('a');
+                downloadLink.download = `Hanul-Post-500x500-${Date.now()}.png`;
+                downloadLink.href = renderCanvas.toDataURL('image/png');
+                downloadLink.click();
+            } catch (err) {
+                alert("Export security error: If the image fails to download, try re-uploading your graphic.");
+                console.error(err);
+            }
+        });
+
+        dropFrame.addEventListener('dragover', (e) => { e.preventDefault(); dropFrame.style.borderColor = "var(--primary-accent)"; });
+        dropFrame.addEventListener('dragleave', () => { dropFrame.style.borderColor = "var(--pale-divider)"; });
+        dropFrame.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropFrame.style.borderColor = "var(--pale-divider)";
+            if(e.dataTransfer.files.length) { imageInput.files = e.dataTransfer.files; imageInput.dispatchEvent(new Event('change')); }
+        });
+
+        itemPrice.addEventListener('input', calculateAndRender);
+        clearPriceBtn.addEventListener('click', () => { itemPrice.value = ''; itemPrice.focus(); calculateAndRender(); });
+        clearNameBtn.addEventListener('click', () => { productName.value = ''; suggestionBox.style.display = 'none'; productName.focus(); calculateAndRender(); });
+        
+        productName.addEventListener('input', (e) => { checkKoreanTranslation(e.target.value); calculateAndRender(); });
+        firstPressGift.addEventListener('change', calculateAndRender);
+        releaseDate.addEventListener('input', calculateAndRender);
+
+        // Updated delivery fee and baseline listeners
+        document.querySelectorAll('input[name="deliveryFee"]').forEach(radio => radio.addEventListener('change', calculateAndRender));
+        customDeliveryFee.addEventListener('input', calculateAndRender);
+        bulkBaseline.addEventListener('input', calculateAndRender);
+
+        document.getElementById('copyBtn').addEventListener('click', () => {
+            const data = calculateAndRender();
+            if (!data.generatedTxt) {
+                alert('The preview panel is currently empty.');
+                return;
+            }
+            
+            // Mobile-friendly copy approach
+            const textArea = document.createElement("textarea");
+            textArea.value = data.generatedTxt;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    alert('Template copy ready!');
+                } else {
+                    throw new Error('Command failed');
+                }
+            } catch (err) {
+                alert('Failed to copy text safely. Please long-press the template box manually.');
+            }
+            document.body.removeChild(textArea);
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            pricingForm.reset();
+            itemPrice.value = "";
+            productName.value = "";
+            releaseDate.value = "";
+
+            // Restore new calculator settings to their defaults
+            customDeliveryFee.value = "";
+            bulkBaseline.value = "50000";
+            customFeeField.style.display = "none";
+
+            document.querySelectorAll('.field-error').forEach(el => el.classList.remove('field-error'));
+            photoLayer.style.display = 'none';
+            photoLayer.src = '';
+            mediaPlaceholder.style.display = 'block';
+            suggestionBox.style.display = 'none';
+            calculateAndRender();
+        });
+
+        setTimeout(calculateAndRender, 150);
+
+        document.getElementById('templateBox').addEventListener('click', function() {
+            const range = document.createRange();
+            range.selectNodeContents(this);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+        });
+
+    </script>
+<script>
+// Hanul Quotation Hub upgrade. Load AFTER the page's own <script>.
+(() => {
+document.head.insertAdjacentHTML('beforeend', `<style>        .link-row { display:flex; gap:8px; }
+        .link-row .btn { width:auto; padding:0 18px; background:var(--secondary-blue); color:#fff; white-space:nowrap; }
+        .hint { font-size:12px; color:var(--text-small); margin-top:6px; }
+        details summary { cursor:pointer; font-size:13px; font-weight:600; color:var(--secondary-blue); margin-bottom:8px; }
+        .thumbs { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:8px; }
+        .thumb { position:relative; aspect-ratio:1; border:1px solid var(--pale-divider); border-radius:8px; overflow:hidden; }
+        .thumb img { width:100%; height:100%; object-fit:cover; }
+        .thumb button { position:absolute; top:2px; width:22px; height:22px; border:none; border-radius:50%; background:#1c1c1ccc; color:#fff; cursor:pointer; }
+</style>`);
+dropFrame.closest('.field').previousElementSibling.insertAdjacentHTML('beforebegin', `
+<div class="field">
+  <label for="productLink">Product link (Gmarket or Aladin)</label>
+  <div class="link-row"><input type="text" id="productLink" placeholder="Paste the product link">
+  <button type="button" class="btn" id="fetchBtn">Fill fields</button></div>
+  <div class="hint" id="linkStatus" role="status"></div>
+  <details><summary>Link blocked? Paste the page text instead</summary>
+  <textarea id="pageText" rows="4" placeholder="Select all on the product page, copy, then paste here"></textarea></details>
+</div>`);
+dropFrame.closest('.field').insertAdjacentHTML('beforeend', `
+<div class="thumbs" id="thumbs"></div>
+<div class="link-row" style="margin-top:8px; align-items:center;">
+  <select id="layoutSelect" aria-label="Stitch layout"></select>
+  <label style="white-space:nowrap; margin:0;"><input type="checkbox" id="cropFill" checked> Crop to fill</label>
+</div>
+<div class="hint">Layouts are columns x rows. Auto picks rows to suit portrait or landscape images.</div>`);
+mediaPlaceholder.lastChild.textContent = 'Drop up to 15 images to fit the 500x500 square frame';
+ocrStatusMsg.textContent = 'Loading product...';
+imageInput.multiple = true;
+
+// Template wording changes
+const originalTemplate = buildTemplate;
+buildTemplate = (gift, ...rest) => originalTemplate(gift ? '[with🎁] ' : '', ...rest)
+    .replace('www.hanulservices.com/cs-talk', 'help.hanulservices.com');
+        const MAX_IMAGES = 15;
+        const LAYOUTS = ['1x1','2x1','1x2','3x1','1x3','2x2','3x2','2x3','4x2','2x4','3x3','4x3','3x4','5x3','3x5','4x4'];
+        let images = [];
+        const layoutSelect = document.getElementById('layoutSelect');
+        const cropFill = document.getElementById('cropFill');
+        const thumbs = document.getElementById('thumbs');
+        const productLink = document.getElementById('productLink');
+        const linkStatus = document.getElementById('linkStatus');
+        const fetchBtn = document.getElementById('fetchBtn');
+        const pageText = document.getElementById('pageText');
+
+        function loadImage(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = src;
+            });
+        }
+
+        async function addSources(sources) {
+            for (const src of sources) {
+                if (images.length >= MAX_IMAGES) { alert('Only 15 images can be stitched.'); break; }
+                try {
+                    const img = await loadImage(src);
+                    if (images.length < MAX_IMAGES) images.push(img);
+                } catch (e) { alert('One image could not be read.'); }
+            }
+            refreshImages();
+        }
+
+        function addFiles(files) {
+            return addSources([...files].filter(f => f.type.startsWith('image/')).map(f => URL.createObjectURL(f)));
+        }
+
+        // Spread n images over a number of rows; keep the choice closest to a square
+        function autoRows(list) {
+            let best;
+            for (let r = 1; r <= list.length; r++) {
+                for (const bigFirst of [true, false]) {
+                    const base = Math.floor(list.length / r), extra = list.length % r;
+                    let i = 0;
+                    const rows = Array.from({ length: r }, (_, k) => {
+                        const size = base + ((bigFirst ? k < extra : k >= r - extra) ? 1 : 0);
+                        return list.slice(i, i += size);
+                    });
+                    const heights = rows.map(row => 1 / row.reduce((a, m) => a + m.width / m.height, 0));
+                    const total = heights.reduce((a, b) => a + b, 0);
+                    const score = Math.abs(Math.log(total));
+                    if (!best || score < best.score) best = { rows, heights, total, score };
+                }
+            }
+            return best;
+        }
+
+        function drawTile(ctx, img, x, y, w, h, crop) {
+            const scale = (crop ? Math.max : Math.min)(w / img.width, h / img.height);
+            const dw = img.width * scale, dh = img.height * scale;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(x, y, w, h);
+            ctx.clip();
+            ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+            ctx.restore();
+        }
+
+        function renderStitch() {
+            if (!images.length) {
+                photoLayer.style.display = 'none';
+                photoLayer.removeAttribute('src');
+                mediaPlaceholder.style.display = 'block';
+                return;
+            }
+            const size = 1000, gap = images.length > 1 ? 6 : 0;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, size, size);
+            const crop = cropFill.checked && images.length > 1;
+
+            if (layoutSelect.value === 'auto') {
+                const { rows, heights, total } = autoRows(images);
+                let y = 0;
+                rows.forEach((row, r) => {
+                    const h = heights[r] / total * size;
+                    const sum = row.reduce((a, m) => a + m.width / m.height, 0);
+                    let x = 0;
+                    row.forEach(img => {
+                        const w = (img.width / img.height) / sum * size;
+                        drawTile(ctx, img, x + gap / 2, y + gap / 2, w - gap, h - gap, crop);
+                        x += w;
+                    });
+                    y += h;
+                });
+            } else {
+                const [cols, rowCount] = layoutSelect.value.split('x').map(Number);
+                const w = size / cols, h = size / rowCount;
+                const used = Math.ceil(images.length / cols);
+                const top = (rowCount - used) * h / 2;
+                images.forEach((img, i) => {
+                    const r = Math.floor(i / cols);
+                    const inRow = Math.min(cols, images.length - r * cols);
+                    const x = (cols - inRow) * w / 2 + (i % cols) * w;
+                    drawTile(ctx, img, x + gap / 2, top + r * h + gap / 2, w - gap, h - gap, crop);
+                });
+            }
+            photoLayer.src = canvas.toDataURL('image/png');
+            photoLayer.style.display = 'block';
+            mediaPlaceholder.style.display = 'none';
+        }
+
+        function refreshImages() {
+            const current = layoutSelect.value;
+            const fits = LAYOUTS.filter(l => { const [c, r] = l.split('x'); return c * r >= images.length; });
+            layoutSelect.innerHTML = '<option value="auto">Auto layout</option>' + fits.map(l => `<option>${l}</option>`).join('');
+            layoutSelect.value = fits.includes(current) ? current : 'auto';
+            thumbs.innerHTML = '';
+            images.forEach((img, i) => {
+                const box = document.createElement('div');
+                box.className = 'thumb';
+                box.innerHTML = `<img src="${img.src}" alt="Image ${i + 1}">`;
+                const add = (text, side, label, action) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.textContent = text;
+                    b.style[side] = '2px';
+                    b.title = label;
+                    b.onclick = () => { action(); refreshImages(); };
+                    box.appendChild(b);
+                };
+                add('×', 'right', 'Remove', () => images.splice(i, 1));
+                if (i > 0) add('‹', 'left', 'Move earlier', () => images.splice(i - 1, 0, images.splice(i, 1)[0]));
+                thumbs.appendChild(box);
+            });
+            renderStitch();
+        }
+
+        function setDeliveryFee(fee) {
+            document.querySelectorAll('input[name="deliveryFee"]').forEach(r => r.checked = false);
+            customDeliveryFee.value = '';
+            if (fee === null || fee === undefined || fee === '') return;
+            const radio = document.querySelector(`input[name="deliveryFee"][value="${Number(fee)}"]`);
+            if (radio) { radio.checked = true; return; }
+            document.getElementById('fCustom').checked = true;
+            customDeliveryFee.value = fee;
+        }
+
+        // Empty values clear the old ones, so a previous item is never synced by mistake
+        function fillFields(d) {
+            productName.value = d.title || '';
+            itemPrice.value = d.price || '';
+            releaseDate.value = d.releaseDate || '';
+            setDeliveryFee(d.deliveryFee);
+            suggestionBox.style.display = 'none';
+            checkKoreanTranslation(productName.value);
+            calculateAndRender();
+            const missing = [!d.title && 'title', !d.price && 'price', !d.releaseDate && 'release date', d.deliveryFee == null && 'delivery fee'].filter(Boolean);
+            linkStatus.textContent = missing.length ? `Please fill in by hand: ${missing.join(', ')}.` : 'All fields filled. Please check them before syncing.';
+        }
+
+        fetchBtn.addEventListener('click', async () => {
+            const url = productLink.value.trim();
+            if (!url) { linkStatus.textContent = 'Paste a product link first.'; return; }
+            fetchBtn.disabled = true;
+            ocrLoader.style.display = 'flex';
+            try {
+                const res = await fetch(`${WEB_APP_URL}?action=scrape&url=${encodeURIComponent(url)}`);
+                const d = await res.json();
+                if (!d.ok) throw new Error(d.error);
+                fillFields(d);
+                images = [];
+                await addSources(d.images || []);
+            } catch (err) {
+                fillFields({});
+                images = [];
+                refreshImages();
+                linkStatus.textContent = `Could not read this link (${err.message}). Paste the page text below and add images yourself.`;
+            }
+            ocrLoader.style.display = 'none';
+            fetchBtn.disabled = false;
+        });
+
+        pageText.addEventListener('input', () => {
+            const t = pageText.value;
+            if (!t.trim()) return;
+            const price = t.match(/(?:쿠폰적용가|할인가|판매가)[^\\d]{0,20}([\\d,]+)\\s*원/);
+            const fee = t.match(/(?:배송비|배송료)[^\\d무]{0,20}(무료|[\\d,]+\\s*원)/);
+            const date = t.match(/(?:발매일|출시일|출간일|발매예정일)\\D{0,20}(20\\d\\d)\\s*[.\\-\\/년]\\s*(\\d{1,2})\\s*[.\\-\\/월]\\s*(\\d{1,2})/);
+            fillFields({
+                title: t.trim().split('\\n')[0].length > 8 ? (t.match(/^.*(?:ALBUM|Album|앨범|ver\\.|Blu-ray|MAGAZINE).*$/m) || [''])[0].trim() : '',
+                price: price && cleanKRW(price[1]),
+                deliveryFee: fee ? (fee[1] === '무료' ? 0 : cleanKRW(fee[1])) : null,
+                releaseDate: date && `${date[1]}-${date[2].padStart(2, '0')}-${date[3].padStart(2, '0')}`
+            });
+        });
+
+
+// Replaces the old text-detection function, so no OCR runs
+processImageFile = file => { if (file) addFiles([file]); };
+imageInput.addEventListener('change', () => { addFiles([...imageInput.files].slice(1)); imageInput.value = ''; });
+layoutSelect.addEventListener('change', renderStitch);
+cropFill.addEventListener('change', renderStitch);
+document.getElementById('clearBtn').addEventListener('click', () => {
+    images = [];
+    productLink.value = pageText.value = linkStatus.textContent = '';
+    cropFill.checked = true;
+    refreshImages();
+});
+refreshImages();
+calculateAndRender();
+})();
+</script>
+</body>
+</html>
