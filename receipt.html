@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hanul Services - Receipt Engine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.41.0/html2canvas.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+        body { 
+            background-color: #f1f2f2; 
+            margin: 0; 
+            padding: 24px 16px; 
+            display: flex; 
+            flex-flow: row wrap; 
+            gap: 24px; 
+            justify-content: center; 
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+        
+        .form-container { 
+            background: #ffffff; 
+            padding: 24px; 
+            border-radius: 12px; 
+            border: 1px solid #c7eafb; 
+            flex: 1 1 420px;
+            max-width: 460px; 
+            width: 100%; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05); 
+        }
+        .form-container h2 { 
+            margin: 0 0 15px 0;
+            color: #27a9e1; 
+            font-size: 22px; 
+            font-weight: 600;
+            line-height: 1.2;
+            border-bottom: 1px solid #c7eafb; 
+            padding-bottom: 8px; 
+        }
+        .form-grid { display: flex; flex-direction: column; gap: 12px; }
+        .form-group { display: flex; flex-direction: column; gap: 4px; }
+        .form-group label { font-size: 14px; font-weight: 500; color: #231f20; }
+        .form-group input, .form-group select, .form-group textarea { 
+            padding: 10px 12px; 
+            border: 1px solid #c7eafb; 
+            border-radius: 6px; 
+            font-size: 14px; 
+            color: #231f20; 
+            width: 100%; 
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: #27a9e1; }
+        
+        .form-group select:disabled { background-color: #f5fafd; color: #58595b; border-color: #d2eefc; cursor: not-allowed; opacity: 1; }
+        .form-group input[readonly] {
+            background-color: #f5fafd;
+            color: #58595b;
+            border-color: #d2eefc;
+            cursor: not-allowed;
+        }
+
+        .row-split { display: flex; gap: 10px; }
+        .row-split .form-group { flex: 1; }
+        
+        .btn-actions { display: flex; gap: 10px; margin-top: 5px; }
+        .sync-section { margin-top: 5px; border-top: 1px dashed #c7eafb; padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+        .sync-buttons { display: flex; gap: 8px; }
+        
+        .btn { 
+            flex: 1; 
+            padding: 12px; 
+            border: none; 
+            border-radius: 6px; 
+            font-size: 14px; 
+            font-weight: 500; 
+            cursor: pointer; 
+            transition: all 0.2s; 
+            text-align: center; 
+            line-height: 1.2;
+        }
+        .btn-primary { 
+            background: #27a9e1; 
+            color: #ffffff; 
+        }
+        .btn-primary:hover { background: #1f8ec0; }
+        .btn-secondary { 
+            background: #ffffff; 
+            color: #1d75bd; 
+            border: 1px solid #1d75bd;
+        }
+        .btn-secondary:hover { background: #f0f7fd; }
+        
+        .btn-sync {
+            padding: 8px;
+            font-size: 12px;
+            background: #f1f2f2;
+            color: #1d75bd;
+            border: 1px solid #c7eafb;
+        }
+
+        .smart-parse-box {
+            background-color: #f7fcfe;
+            border: 1px dashed #27a9e1;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 5px;
+        }
+
+        /* Preview Display Frame Architecture */
+        .preview-workspace {
+            display: none;
+            flex-direction: column;
+            gap: 24px;
+            flex: 1 1 420px;
+            max-width: 460px;
+            width: 100%;
+        }
+
+        .preview-block-container {
+            position: relative;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* FLOATING ACTION BUTTONS */
+        .btn-download-floating {
+            position: absolute;
+            left: -12px;
+            top: -14px;
+            z-index: 99;
+            background: #1d75bd;
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 12px;
+            padding: 8px 14px;
+            border-radius: 20px;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            transition: transform 0.2s, background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .btn-download-floating:hover {
+            background: #165b94;
+            transform: scale(1.05);
+        }
+        
+        /* PREMIUM CARD DESIGN WITH ISOLATED BOX BOUNDARIES */
+        .receipt-card, .mini-summary-card { 
+            background: #ffffff; 
+            width: 100%;
+            border-radius: 14px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.06); 
+            border: 1px solid #e2f2fc; 
+            padding: 24px; 
+            position: relative; 
+            margin: 0;
+            overflow: hidden;
+            display: block;
+        }
+        
+        .receipt-card::before, .mini-summary-card::before { 
+            content: "www.hanulservices.com"; 
+            position: absolute; 
+            top: 50%; 
+            left: 50%; 
+            transform: translate(-50%, -50%) rotate(-30deg); 
+            font-size: 20px; 
+            font-weight: 700; 
+            color: rgba(39, 169, 225, 0.03); 
+            white-space: nowrap; 
+            pointer-events: none; 
+            z-index: 1; 
+        }
+
+        .badge-container { display: flex; justify-content: center; margin-bottom: 12px; position: relative; z-index: 2; }
+        .secure-badge { background-color: #c7eafb; border-radius: 20px; padding: 4px 12px; display: flex; align-items: center; gap: 6px; }
+        .badge-icon { width: 12px; height: 12px; display: flex; align-items: center; justify-content: center; }
+        .badge-text { font-size: 11px; font-weight: 600; color: #1d75bd; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .amount-container { text-align: center; margin-bottom: 18px; position: relative; z-index: 2; }
+        .amount-label { font-size: 12px; color: #27a9e1; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; }
+        .amount-value { font-size: 34px; font-weight: 700; color: #1c1c1c; margin-top: 2px; line-height: 1.1; }
+        
+        .brand-divider { height: 1px; background: #c7eafb; margin: 16px 0; width: 100%; }
+        
+        .side-section { display: flex; justify-content: space-between; align-items: flex-start; position: relative; z-index: 2; }
+        .side-label { font-size: 14px; color: #1c1c1c; font-weight: 500; min-width: 110px; text-align: left; }
+        .right-stack { display: flex; flex-direction: column; text-align: right; gap: 2px; align-items: flex-end; width: 100%; }
+        .field-value { font-size: 14px; color: #1c1c1c; font-weight: 600; text-align: right; }
+        .sub-info { font-size: 13px; color: #58595b; display: block; font-weight: 400; }
+        .interactive-mask { cursor: pointer; border-bottom: 1px dashed #1d75bd; color: #1d75bd; }
+
+        .centered-details { display: flex; flex-direction: column; gap: 12px; text-align: center; position: relative; z-index: 2; }
+        .meta-block { display: flex; flex-direction: column; gap: 2px; align-items: center; }
+        .meta-label { font-size: 11px; font-weight: 500; color: #58595b; text-transform: uppercase; letter-spacing: 0.5px; }
+        .meta-value { font-size: 14px; font-weight: 400; color: #1c1c1c; }
+        
+        .qr-tracking-wrapper { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 6px; }
+        .qr-tracking-code { width: 72px; height: 72px; border: 1px solid #c7eafb; padding: 3px; border-radius: 6px; background: #ffffff; }
+        .qr-caption { font-size: 11px; color: #1d75bd; font-weight: 500; text-transform: uppercase; letter-spacing: 0.3px; margin-top: 2px;}
+        
+        .receipt-footer { position: relative; z-index: 2; display: block; }
+        .footer-message-box { background-color: #f1f2f2; border: 1px solid #c7eafb; border-radius: 6px; padding: 10px 12px; font-size: 12px; color: #58595b; text-align: center; line-height: 1.3; margin-bottom: 12px; }
+        
+        .attribution-note { 
+            text-align: center; 
+            font-size: 11px; 
+            font-weight: 600; 
+            color: #27a9e1; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px; 
+            margin: 0; 
+            padding: 0;
+            line-height: 1;
+            display: block;
+        }
+
+        .mini-title { font-size: 16px; font-weight: 600; color: #1c1c1c; margin-bottom: 12px; text-align: center; position: relative; z-index: 2; }
+        .mini-grid { display: flex; flex-direction: column; gap: 8px; position: relative; z-index: 2; }
+        .mini-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+        .mini-lbl { font-weight: 400; color: #58595b; }
+        .mini-val { text-align: right; color: #231f20; font-weight: 400; }
+
+        @media (max-width: 900px) {
+            body { flex-direction: column; align-items: center; gap: 24px; padding: 16px 12px; }
+            .form-container, .preview-workspace { max-width: 100%; width: 100%; }
+            .btn-download-floating { left: 8px; top: -12px; }
+        }
+        
+        @media (max-width: 480px) {
+            body { padding: 12px 8px; }
+            .form-container { padding: 16px; }
+            .receipt-card { padding: 24px 16px; }
+            .amount-value { font-size: 30px; }
+        }
+
+        @media print {
+            body { background: #ffffff; padding: 0; }
+            .form-container, .btn-download-floating { display: none !important; }
+            .receipt-card { box-shadow: none; border: none; margin: 0 auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="form-container">
+        <h2>Receipt Control Panel</h2>
+        <div class="form-grid">
+            
+            <div class="smart-parse-box">
+                <div class="form-group">
+                    <label style="color: #1d75bd; font-weight: 600; font-size: 12px;">Smart Parsing Box (Instant Copy-Paste)</label>
+                    <textarea id="smartParser" rows="2" style="font-size: 12px; border-color: #27a9e1;" placeholder="Paste text details here to auto-fill..." oninput="parseSmartText()"></textarea>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Date & Time</label>
+                <input type="datetime-local" id="inDateTime" onchange="runAutopopulateLogic(); saveToConfig();">
+            </div>
+            <div class="row-split">
+                <div class="form-group">
+                    <label>Amount</label>
+                    <input type="text" id="inAmount" value="" placeholder="e.g. 5000" oninput="saveToConfig()">
+                </div>
+                <div class="form-group">
+                    <label>Currency</label>
+                    <select id="inCurrency" onchange="runAutopopulateLogic(); checkDefaultDepositor(); saveToConfig();">
+                        <option value="KRW" selected>KRW</option>
+                        <option value="THB">THB</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Request Number</label>
+                <input type="text" id="inReqNo" value="" placeholder="Type suffix..." oninput="handleManualReqTyping(); saveToConfig()">
+            </div>
+            <div class="form-group">
+                <label>Receiving Bank</label>
+                <input type="text" id="inBank" value="" placeholder="e.g. Krungthai Bank (KTB)" oninput="saveToConfig()">
+            </div>
+            <div class="form-group">
+                <label>Bank Account Name</label>
+                <input type="text" id="inName" value="" placeholder="e.g. Namtan Tipmaree" oninput="saveToConfig()">
+            </div>
+            <div class="form-group">
+                <label>Account Number (Full)</label>
+                <input type="text" id="inAccFull" value="" placeholder="e.g. 611-7-12345-6" oninput="saveToConfig()">
+            </div>
+            <div class="form-group">
+                <label>Settlement Partner</label>
+                <select id="inPartner" onchange="togglePartnerFields(); checkDefaultDepositor(); saveToConfig();">
+                    <option value="Local Bank" selected>Local Bank</option>
+                    <option value="Western Union">Western Union</option>
+                    <option value="Wise">Wise</option>
+                </select>
+            </div>
+            <div id="panelTrackingUrl" class="form-group" style="display: none;">
+                <label id="lblTrackingUrl">Custom Tracking URL</label>
+                <input type="text" id="inTrackingUrl" value="https://wise.com/track" oninput="cleanWiseTrackingUrl(); saveToConfig();">
+            </div>
+            <div class="form-group">
+                <label>Deposited By</label>
+                <input type="text" id="inDepositor" value="" list="depositorSuggestions" placeholder="e.g. Angelica" oninput="saveToConfig()">
+                <datalist id="depositorSuggestions"></datalist>
+            </div>
+            <div id="panelRefBlock" class="form-group" style="display: none;">
+                <label id="lblInputRef">MTCN No.</label>
+                <input type="text" id="inRef" value="" placeholder="e.g. 666222552" oninput="saveToConfig()">
+            </div>
+            
+            <div class="btn-actions">
+                <button class="btn btn-secondary" onclick="clearForm()">Clear</button>
+                <button class="btn btn-primary" onclick="generateReceipt()">Generate</button>
+            </div>
+
+            <div class="sync-section">
+                <label style="font-size: 12px; font-weight:500; color:#58595b;">Workspace Sync Exchange</label>
+                <textarea id="syncBox" rows="2" style="font-size: 12px; font-family: monospace; resize: vertical;" placeholder="Paste code here..." oninput="autoLoadCode()"></textarea>
+                <div class="sync-buttons">
+                    <button class="btn btn-sync" onclick="exportToBox()">📋 Copy</button>
+                    <button class="btn btn-sync" onclick="importFromBox()">💾 Load</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="preview-workspace" id="previewWorkspace">
+        
+        <div class="preview-block-container">
+            <button class="btn-download-floating" onclick="executeSecureCapture('receiptCard', 'receipt')">⬇️ Download Receipt</button>
+            <div class="receipt-card" id="receiptCard">
+                <div class="badge-container">
+                    <div class="secure-badge">
+                        <span class="badge-icon">
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="24" height="24" rx="7" fill="#1d75bd"/><path d="M7 12L11 16L18 8" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </span>
+                        <span class="badge-text">Funds Disbursed</span>
+                    </div>
+                </div>
+
+                <div class="amount-container">
+                    <div class="amount-label">TRANSFER COMPLETE</div>
+                    <div class="amount-value" id="lblAmount">-</div>
+                </div>
+                
+                <div class="brand-divider" style="margin-top: 0;"></div>
+
+                <div class="side-section">
+                    <span class="side-label">Recipient Account</span>
+                    <div class="right-stack">
+                        <span class="field-value" id="lblBank">-</span>
+                        <span class="sub-info" id="lblName">-</span>
+                        <span class="sub-info interactive-mask" id="lblAcc" onclick="toggleAccMask(event)">-</span>
+                    </div>
+                </div>
+                
+                <div class="brand-divider"></div>
+
+                <div class="centered-details">
+                    <div class="meta-block">
+                        <span class="meta-label">Date & Time</span>
+                        <span class="meta-value" id="lblDate">-</span>
+                    </div>
+                    <div class="meta-block">
+                        <span class="meta-label">Settlement Partner</span>
+                        <span class="meta-value" id="lblPartner">-</span>
+                        <div id="lblPartnerSubStack"></div>
+                    </div>
+                    <div class="meta-block" id="rowRef">
+                        <span class="meta-label" id="lblRefType">-</span>
+                        <span class="meta-value" id="lblRef">-</span>
+                    </div>
+                    <div class="meta-block">
+                        <span class="meta-label">Request No.</span>
+                        <span class="meta-value" id="lblReqNo">-</span>
+                    </div>
+                </div>
+
+                <div class="brand-divider"></div>
+
+                <div class="receipt-footer">
+                    <div class="footer-message-box">
+                        <span id="lblFooterWording">-</span>
+                    </div>
+                    <div class="attribution-note">PROCESSED BY HANUL SERVICES</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="preview-block-container">
+            <button class="btn-download-floating" onclick="executeSecureCapture('miniSummaryCard', 'summary')">⬇️ Download Summary</button>
+            <div class="mini-summary-card" id="miniSummaryCard">
+                <div class="mini-title">Transfer Summary</div>
+                <div class="mini-grid">
+                    <div class="mini-row">
+                        <span class="mini-lbl">Recipient Account:</span>
+                        <div class="right-stack">
+                            <span id="miniBank" style="font-weight: 600; color: #1c1c1c; font-size: 14px;">-</span>
+                            <span id="miniAcc" style="color: #58595b; font-size: 13px;">-</span>
+                        </div>
+                    </div>
+                    <div class="brand-divider" style="margin: 6px 0;"></div>
+                    <div class="mini-row">
+                        <span class="mini-lbl">Amount:</span>
+                        <span class="mini-val" id="miniAmount" style="font-weight: 600; color: #1d75bd;">-</span>
+                    </div>
+                    <div class="mini-row">
+                        <span class="mini-lbl">Partner:</span>
+                        <span class="mini-val" id="miniPartner">-</span>
+                    </div>
+                    <div class="mini-row">
+                        <span class="mini-lbl">Deposited by:</span>
+                        <span class="mini-val" id="miniDepositor">-</span>
+                    </div>
+                    <div class="mini-row">
+                        <span class="mini-lbl">Request No:</span>
+                        <span class="mini-val" id="miniReqNo" style="font-size: 13px;">-</span>
+                    </div>
+                    <div class="brand-divider" style="margin: 6px 0;"></div>
+                    <div class="mini-row">
+                        <span class="mini-lbl">Status:</span>
+                        <span class="mini-val" style="font-weight: 600; color: #27a9e1;">COMPLETE</span>
+                    </div>
+                    <div id="miniPartnerWidgetRow" style="display:flex; justify-content:center; width:100%; margin-top:4px;"></div>
+                </div>
+                <div class="brand-divider" style="margin: 10px 0 6px 0;"></div>
+                <div class="attribution-note">PROCESSED BY HANUL SERVICES</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let rawAccFull = "";
+        let rawAccMasked = "";
+        let accIsMasked = true;
+
+        let rawDepositorFull = "";
+        let rawDepositorMasked = "";
+        let depIsMasked = true;
+
+        let reqLocked = false;   // true when loaded from a form submission: keep the exact Request No.
+        let autoPrefixPart = "";
+        let userSuffixPart = "";
+
+        const STORAGE_KEY = "hanul_receipt_config";
+
+        function isNested() {
+            return window.self !== window.top;
+        }
+
+        function cleanEnglishBankName(name) {
+            if (!name) return "";
+            let cleaned = name.replace(/\[[^\]]*\]/g, "");
+            cleaned = cleaned.replace(/[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F\uA960-\uA97F\uD7B0-\uD7FF]/g, "");
+            cleaned = cleaned.replace(/[\u0E00-\u0E7F]/g, "");
+            cleaned = cleaned.replace(/\s*\/\s*[A-Z]{2,}/g, "");
+            cleaned = cleaned.replace(/\s*\([A-Z]{2,}\)/gi, "");
+            cleaned = cleaned.trim();
+            return cleaned || name; 
+        }
+
+        function checkDefaultDepositor() {
+            const currency = document.getElementById("inCurrency").value;
+            const partner = document.getElementById("inPartner").value;
+            const depositorInput = document.getElementById("inDepositor");
+            const dataList = document.getElementById("depositorSuggestions");
+            if (depositorInput.readOnly) return;   // locked from a loaded code
+            
+            dataList.innerHTML = "";
+
+            if (partner === "Wise") {
+                depositorInput.value = "ANGELICA";
+            } else if (partner === "Local Bank") {
+                if (currency === "KRW") {
+                    depositorInput.value = ""; 
+                    const recommendations = ["BUENTIPO C", "juleskrph", "SGSHOPPE", "이비너스"];
+                    recommendations.forEach(item => {
+                        let opt = document.createElement("option");
+                        opt.value = item;
+                        dataList.appendChild(opt);
+                    });
+                } else if (currency === "THB") {
+                    depositorInput.value = "JULIETA BALTA";
+                    let opt = document.createElement("option");
+                    opt.value = "JULIETA BALTA";
+                    dataList.appendChild(opt);
+                }
+            } else if (currency === "THB") {
+                if (partner === "Western Union") {
+                    depositorInput.value = "ANGELUCA";
+                }
+            } else {
+                depositorInput.value = "";
+            }
+        }
+
+        function resetFieldReadonlyState() {
+            document.getElementById("inAmount").readOnly = false;
+            document.getElementById("inBank").readOnly = false;
+            document.getElementById("inAccFull").readOnly = false;
+            document.getElementById("inName").readOnly = false;
+            document.getElementById("inRef").readOnly = false;
+            document.getElementById("inReqNo").readOnly = false;
+            document.getElementById("inDepositor").readOnly = false;
+            document.getElementById("inCurrency").disabled = false;
+        }
+
+        // After a Hanul submission code is loaded: lock every loaded field (Date & Time stays editable)
+        function lockLoadedFields(config) {
+            ["inReqNo", "inAmount", "inCurrency", "inBank", "inName", "inAccFull", "inDepositor"].forEach(id => {
+                const el = document.getElementById(id);
+                if (config[id]) { if (el.tagName === "SELECT") el.disabled = true; else el.readOnly = true; }
+            });
+        }
+
+        function cleanWiseTrackingUrl() {
+            const inputField = document.getElementById("inTrackingUrl");
+            const rawValue = inputField.value;
+            const partner = document.getElementById("inPartner").value;
+            
+            if (partner === "Western Union") {
+                if (rawValue.includes("MTCN") || rawValue.includes("tracking number")) {
+                    const mtcnMatch = rawValue.match(/\b\d{10}\b/);
+                    if (mtcnMatch) {
+                        const mtcnField = document.getElementById("inRef");
+                        mtcnField.value = mtcnMatch[0];
+                        mtcnField.readOnly = true;
+                    }
+                    const urlMatch = rawValue.match(/https?:\/\/[^\s]+/i);
+                    if (urlMatch) {
+                        inputField.value = urlMatch[0].trim();
+                    }
+                }
+                return;
+            }
+
+            const wiseLinkMatch = rawValue.match(/https?:\/\/(?:www\.)?wise\.com\/[a-z]{2}\/track\/[^\s\?]+/i) || 
+                                  rawValue.match(/https?:\/\/(?:www\.)?wise\.com\/en\/track\/[^\s]+/i) ||
+                                  rawValue.match(/https?:\/\/(?:www\.)?wise\.com\/track\/[^\s]+/i);
+            
+            if (wiseLinkMatch) {
+                inputField.value = wiseLinkMatch[0].trim();
+            }
+        }
+
+        function parseSmartText() {
+            const rawText = document.getElementById("smartParser").value;
+            if (!rawText.trim()) {
+                resetFieldReadonlyState();
+                return;
+            }
+
+            const bankMatch = rawText.match(/Bank\s*Name:\s*(.+)/i);
+            const accMatch = rawText.match(/Account\s*Number:\s*([\d-]+)/i);
+            const nameMatch = rawText.match(/Account\s*Holder\s*Name:\s*(.+)/i) || rawText.match(/Account\s*Name:\s*(.+)/i);
+            const amountTransferredMatch = rawText.match(/(?:Amount\s*Transferred|Amount):\s*([\d,.]+)\s*([A-Za-z]+)/i) || rawText.match(/(?:Amount\s*Transferred|Amount):\s*([A-Za-z]+)\s*([\d,.]+)/i);
+
+            if (bankMatch) {
+                document.getElementById("inBank").value = cleanEnglishBankName(bankMatch[1]);
+                document.getElementById("inBank").readOnly = true;
+            }
+            if (accMatch) {
+                document.getElementById("inAccFull").value = accMatch[1].trim();
+                document.getElementById("inAccFull").readOnly = true;
+            }
+            if (nameMatch) {
+                const parsedName = nameMatch[1].trim();
+                document.getElementById("inName").value = parsedName;
+                document.getElementById("inName").readOnly = (parsedName.length > 0);
+            } else {
+                document.getElementById("inName").readOnly = false;
+            }
+            if (amountTransferredMatch) {
+                let parsedAmt = "";
+                let parsedCurr = "";
+                if (isNaN(amountTransferredMatch[1].replace(/,/g, ''))) {
+                    parsedCurr = amountTransferredMatch[1].trim();
+                    parsedAmt = amountTransferredMatch[2].trim();
+                } else {
+                    parsedAmt = amountTransferredMatch[1].trim();
+                    parsedCurr = amountTransferredMatch[2].trim();
+                }
+                document.getElementById("inAmount").value = parsedAmt.replace(/,/g, '');
+                document.getElementById("inAmount").readOnly = true;
+                const selectCurr = document.getElementById("inCurrency");
+                for (let i = 0; i < selectCurr.options.length; i++) {
+                    if (selectCurr.options[i].value.toUpperCase() === parsedCurr.toUpperCase()) {
+                        selectCurr.selectedIndex = i;
+                        break;
+                    }
+                }
+            }
+
+            checkDefaultDepositor();
+            runAutopopulateLogic();
+            saveToConfig();
+        }
+
+        function runAutopopulateLogic() {
+            if (reqLocked) return;
+            const dateVal = document.getElementById("inDateTime").value;
+            const currency = document.getElementById("inCurrency").value;
+            if (!dateVal) {
+                autoPrefixPart = "";
+                return;
+            }
+            const cleanDate = dateVal.split('T')[0].replace(/-/g, ''); 
+            const suffixToken = (currency === "KRW") ? "KRBT" : "THBT";
+            autoPrefixPart = `HS${cleanDate}${suffixToken}-`;
+            document.getElementById("inReqNo").value = autoPrefixPart + userSuffixPart;
+        }
+
+        function handleManualReqTyping() {
+            const currentVal = document.getElementById("inReqNo").value;
+            if (autoPrefixPart && currentVal.startsWith(autoPrefixPart)) {
+                userSuffixPart = currentVal.substring(autoPrefixPart.length);
+            } else {
+                userSuffixPart = currentVal;
+            }
+        }
+
+        function formatAmountInputString(val) {
+            let clean = val.replace(/,/g, '').trim();
+            if (!clean || isNaN(clean)) return "-";
+            let parts = clean.split('.');
+            let integerPart = parts[0];
+            let decimalPart = parts.length > 1 ? parts[1] : null;
+            integerPart = parseInt(integerPart, 10).toLocaleString('en-US');
+            return decimalPart !== null ? integerPart + "." + decimalPart : integerPart;
+        }
+
+        function togglePartnerFields() {
+            const partner = document.getElementById("inPartner").value;
+            const refBlock = document.getElementById("panelRefBlock");
+            const urlBlock = document.getElementById("panelTrackingUrl");
+            const labelRef = document.getElementById("lblInputRef");
+            const labelTrackingUrl = document.getElementById("lblTrackingUrl");
+            const inTrackingUrl = document.getElementById("inTrackingUrl");
+            const inRef = document.getElementById("inRef");
+
+            // Always reset structural readOnly states on shift to let users manual fill if desired
+            inRef.readOnly = false;
+
+            if (partner === "Local Bank") {
+                refBlock.style.display = "none";
+                urlBlock.style.display = "none";
+            } else if (partner === "Western Union") {
+                refBlock.style.display = "flex";
+                urlBlock.style.display = "flex";
+                labelRef.innerText = "MTCN No.";
+                labelTrackingUrl.innerText = "Default Western Union Track Link";
+                inTrackingUrl.value = "https://www.westernunion.com/global-service/track-transfer";
+                if (inRef.value === "HANUL") inRef.value = "";
+            } else if (partner === "Wise") {
+                refBlock.style.display = "flex";
+                urlBlock.style.display = "flex";
+                labelRef.innerText = "Reference No.";
+                labelTrackingUrl.innerText = "Custom Wise Tracking URL";
+                inTrackingUrl.value = "https://wise.com/track";
+                
+                if (!inRef.value || inRef.value === "" || inRef.value === "UNSPECIFIED") {
+                    inRef.value = "HANUL";
+                }
+            }
+        }
+
+        function maskTextText(str) {
+            if (!str) return '';
+            if (str.length <= 2) return str[0] + '*';
+            if (/[A-Za-z]/.test(str)) {
+                if (str.length <= 4) return str.slice(0, 2) + '**';
+                return str.slice(0, 2) + '*'.repeat(str.length - 4) + str.slice(-2);
+            }
+            return str[0] + '*'.repeat(str.length - 2) + str.slice(-1);
+        }
+
+        function autoMaskAccount(str) {
+            if (!str) return "-";
+            const strippedLength = str.replace(/[-\s]/g, '').length;
+            if (strippedLength <= 4) return str;
+            const unmaskedSuffixLength = 4;
+            const bulletsNeeded = strippedLength - unmaskedSuffixLength;
+            let digitsFound = 0;
+            let result = "";
+            for (let i = 0; i < str.length; i++) {
+                const char = str[i];
+                if (/[0-9]/.test(char)) {
+                    digitsFound++;
+                    if (digitsFound <= bulletsNeeded) {
+                        result += "•";
+                    } else {
+                        result += char;
+                    }
+                } else {
+                    result += char;
+                }
+            }
+            return result;
+        }
+
+        function generateReceipt() {
+            document.getElementById("previewWorkspace").style.display = "flex";
+
+            const reqNumVal = document.getElementById("inReqNo").value || "-";
+            const inputAmt = document.getElementById("inAmount").value;
+            const formattedAmt = formatAmountInputString(inputAmt);
+            const currStr = document.getElementById("inCurrency").value;
+            const bankVal = document.getElementById("inBank").value || "-";
+            const nameVal = document.getElementById("inName").value || "-";
+            const partner = document.getElementById("inPartner").value;
+            const refNoValue = document.getElementById("inRef").value || "";
+
+            document.getElementById("lblReqNo").innerText = reqNumVal;
+            document.getElementById("miniReqNo").innerText = reqNumVal;
+            
+            document.getElementById("lblAmount").innerText = formattedAmt !== "-" ? formattedAmt + " " + currStr : "-";
+            document.getElementById("miniAmount").innerText = formattedAmt !== "-" ? formattedAmt + " " + currStr : "-";
+            
+            document.getElementById("lblBank").innerText = bankVal;
+            document.getElementById("miniBank").innerText = bankVal;
+            document.getElementById("lblName").innerText = nameVal;
+
+            const dateVal = document.getElementById("inDateTime").value;
+            if (dateVal) {
+                const pickedDate = new Date(dateVal);
+                const options = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true };
+                document.getElementById("lblDate").innerText = pickedDate.toLocaleString('en-US', options);
+            } else {
+                document.getElementById("lblDate").innerText = "-";
+            }
+
+            const footerWording = document.getElementById("lblFooterWording");
+            if (formattedAmt === "-") {
+                footerWording.innerText = "-";
+            } else if (currStr === "KRW") {
+                footerWording.innerText = "This digital receipt confirms your transfer has been securely processed and logged.";
+            } else {
+                footerWording.innerText = "This digital receipt confirms your currency conversion and transfer are complete.";
+            }
+
+            rawAccFull = document.getElementById("inAccFull").value;
+            rawAccMasked = rawAccFull ? autoMaskAccount(rawAccFull) : "-";
+            document.getElementById("lblAcc").innerText = rawAccMasked;
+            document.getElementById("miniAcc").innerText = rawAccMasked;
+            accIsMasked = true;
+
+            rawDepositorFull = document.getElementById("inDepositor").value;
+            rawDepositorMasked = rawDepositorFull ? maskTextText(rawDepositorFull) : "-";
+            depIsMasked = true;
+
+            const subStack = document.getElementById("lblPartnerSubStack");
+            const refRow = document.getElementById("rowRef");
+            const refLabel = document.getElementById("lblRefType");
+            const refVal = document.getElementById("lblRef");
+            const miniPartnerWidgetRow = document.getElementById("miniPartnerWidgetRow");
+
+            miniPartnerWidgetRow.innerHTML = ""; 
+
+            const miniDepContainer = document.getElementById("miniDepositor");
+            if (rawDepositorFull) {
+                miniDepContainer.innerHTML = `<span class="interactive-mask" id="miniDepFieldSpan" onclick="toggleDepMask(event)">${rawDepositorMasked}</span>`;
+            } else {
+                miniDepContainer.innerText = "-";
+            }
+
+            if (partner === "Local Bank") {
+                document.getElementById("lblPartner").innerText = partner;
+                document.getElementById("miniPartner").innerText = partner;
+                subStack.innerHTML = rawDepositorFull ? `<span class='sub-info' style='margin-top:2px;'>Deposited by: <span class='interactive-mask' id='depFieldSpan' onclick='toggleDepMask(event)'>${rawDepositorMasked}</span></span>` : '';
+                refRow.style.display = "none";
+            } else if (partner === "Western Union") {
+                const displayPartnerString = refNoValue ? `Western Union (${refNoValue})` : "Western Union";
+                document.getElementById("lblPartner").innerText = partner;
+                document.getElementById("miniPartner").innerText = displayPartnerString;
+
+                let trackingUrl = document.getElementById("inTrackingUrl").value || "https://www.westernunion.com/global-service/track-transfer";
+                if (refNoValue && !trackingUrl.includes("?mtcn=")) trackingUrl += `?mtcn=${encodeURIComponent(refNoValue)}`;
+
+                const depStringSpan = rawDepositorFull ? `<span class='sub-info' style='margin-bottom: 4px; margin-top:2px;'>Deposited by: <span class='interactive-mask' id='depFieldSpan' onclick='toggleDepMask(event)'>${rawDepositorMasked}</span></span>` : '';
+                
+                const qrCodeHtml = `
+                    <div class="qr-tracking-wrapper">
+                        <a href="${trackingUrl}" target="_blank">
+                            <img class="qr-tracking-code" src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(trackingUrl)}" alt="Track Western Union" />
+                        </a>
+                        <span class="qr-caption">Scan to track</span>
+                    </div>
+                `;
+
+                subStack.innerHTML = depStringSpan + qrCodeHtml;
+                miniPartnerWidgetRow.innerHTML = qrCodeHtml;
+                refRow.style.display = "flex";
+                refLabel.innerText = "MTCN No.";
+                refVal.innerText = refNoValue || "-";
+            } else if (partner === "Wise") {
+                document.getElementById("lblPartner").innerText = partner;
+                document.getElementById("miniPartner").innerText = partner;
+                
+                let trackingUrl = document.getElementById("inTrackingUrl").value || "https://wise.com/track";
+                const depStringSpan = rawDepositorFull ? `<span class='sub-info' style='margin-bottom: 4px; margin-top:2px;'>Deposited by: <span class='interactive-mask' id='depFieldSpan' onclick='toggleDepMask(event)'>${rawDepositorMasked}</span></span>` : '';
+                
+                const qrCodeHtml = `
+                    <div class="qr-tracking-wrapper">
+                        <a href="${trackingUrl}" target="_blank">
+                            <img class="qr-tracking-code" src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(trackingUrl)}" alt="Track Session" />
+                        </a>
+                        <span class="qr-caption">Scan to track</span>
+                    </div>
+                `;
+                
+                subStack.innerHTML = depStringSpan + qrCodeHtml;
+                miniPartnerWidgetRow.innerHTML = qrCodeHtml;
+                refRow.style.display = "flex";
+                refLabel.innerText = "Reference No.";
+                refVal.innerText = refNoValue || "-";
+            }
+        }
+
+        function toggleAccMask(e) {
+            if(e) e.stopPropagation();
+            if(!rawAccFull) return;
+            const mainEl = document.getElementById("lblAcc");
+            const miniEl = document.getElementById("miniAcc");
+            if (accIsMasked) {
+                mainEl.innerText = rawAccFull;
+                miniEl.innerText = rawAccFull;
+                accIsMasked = false;
+            } else {
+                mainEl.innerText = rawAccMasked;
+                miniEl.innerText = rawAccMasked;
+                accIsMasked = true;
+            }
+        }
+
+        function toggleDepMask(e) {
+            if(e) e.stopPropagation();
+            if(!rawDepositorFull) return;
+            const mainEl = document.getElementById("depFieldSpan");
+            const miniEl = document.getElementById("miniDepFieldSpan");
+            if (depIsMasked) {
+                if(mainEl) mainEl.innerText = rawDepositorFull;
+                if(miniEl) miniEl.innerText = rawDepositorFull;
+                depIsMasked = false;
+            } else {
+                if(mainEl) mainEl.innerText = rawDepositorMasked;
+                if(miniEl) miniEl.innerText = rawDepositorMasked;
+                depIsMasked = true;
+            }
+        }
+
+        function getFormJSON() {
+            return JSON.stringify({
+                inReqNo: document.getElementById("inReqNo").value,
+                inAmount: document.getElementById("inAmount").value,
+                inCurrency: document.getElementById("inCurrency").value,
+                inDateTime: document.getElementById("inDateTime").value,
+                inBank: document.getElementById("inBank").value,
+                inName: document.getElementById("inName").value,
+                inAccFull: document.getElementById("inAccFull").value,
+                inPartner: document.getElementById("inPartner").value,
+                inTrackingUrl: document.getElementById("inTrackingUrl").value,
+                inDepositor: document.getElementById("inDepositor").value,
+                inRef: document.getElementById("inRef").value,
+                userSuffixPart: userSuffixPart,
+                lockReq: reqLocked,
+                inAmountReadOnly: document.getElementById("inAmount").readOnly,
+                inBankReadOnly: document.getElementById("inBank").readOnly,
+                inAccFullReadOnly: document.getElementById("inAccFull").readOnly,
+                inNameReadOnly: document.getElementById("inName").readOnly,
+                inRefReadOnly: document.getElementById("inRef").readOnly
+            });
+        }
+
+        function saveToConfig() {
+            if (isNested()) return;
+            localStorage.setItem(STORAGE_KEY, getFormJSON());
+        }
+
+        function loadFromConfig() {
+            if (isNested()) return; 
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (!saved) return;
+            applyJSONToForm(saved);
+        }
+
+        function applyJSONToForm(jsonStr) {
+            try {
+                const config = JSON.parse(jsonStr);
+                for (const key in config) {
+                    const el = document.getElementById(key);
+                    if (el && !key.endsWith('ReadOnly') && key !== 'userSuffixPart') {
+                        el.value = config[key];
+                    }
+                }
+                if (config.userSuffixPart) userSuffixPart = config.userSuffixPart;
+                reqLocked = !!config.lockReq;
+                if (config.lockReq) {   // loaded from a Hanul form submission
+                    if (config.inBank) document.getElementById("inBank").value = cleanEnglishBankName(config.inBank);
+                    if (!document.getElementById("inDateTime").value) {
+                        const n = new Date(); n.setMinutes(n.getMinutes() - n.getTimezoneOffset());
+                        document.getElementById("inDateTime").value = n.toISOString().slice(0, 16);
+                    }
+                }
+                if (config.hasOwnProperty('inAmountReadOnly')) document.getElementById("inAmount").readOnly = config.inAmountReadOnly;
+                if (config.hasOwnProperty('inBankReadOnly')) document.getElementById("inBank").readOnly = config.inBankReadOnly;
+                if (config.hasOwnProperty('inAccFullReadOnly')) document.getElementById("inAccFull").readOnly = config.inAccFullReadOnly;
+                if (config.hasOwnProperty('inNameReadOnly')) document.getElementById("inName").readOnly = config.inNameReadOnly;
+                if (config.hasOwnProperty('inRefReadOnly')) document.getElementById("inRef").readOnly = config.inRefReadOnly;
+
+                togglePartnerFields();
+                runAutopopulateLogic();
+                if (config.lockReq) lockLoadedFields(config);
+            } catch (e) {}
+        }
+
+        function exportToBox() {
+            const currentData = getFormJSON();
+            const box = document.getElementById("syncBox");
+            box.value = btoa(encodeURIComponent(currentData));
+            box.select();
+            navigator.clipboard.writeText(box.value);
+            alert("Data code copied!");
+        }
+
+        function autoLoadCode() {   // pasting a Receipt code from the email loads it straight away
+            const box = document.getElementById("syncBox"), val = box.value.trim();
+            if (val.length < 60) return;
+            try {
+                const decoded = decodeURIComponent(atob(val));
+                if (!JSON.parse(decoded).lockReq) return;
+                applyJSONToForm(decoded); saveToConfig(); generateReceipt(); box.value = "";
+            } catch (e) {}
+        }
+
+        function importFromBox() {
+            const val = document.getElementById("syncBox").value.trim();
+            if(!val) return;
+            try {
+                const decoded = decodeURIComponent(atob(val));
+                applyJSONToForm(decoded);
+                saveToConfig();
+                alert("Workspace state imported!");
+            } catch(e) {
+                alert("Error reading data.");
+            }
+        }
+
+        function clearForm() {
+            document.getElementById("smartParser").value = "";
+            document.getElementById("inReqNo").value = "";
+            document.getElementById("inAmount").value = "";
+            document.getElementById("inDateTime").value = "";
+            document.getElementById("inBank").value = "";
+            document.getElementById("inName").value = "";
+            document.getElementById("inAccFull").value = "";
+            document.getElementById("inDepositor").value = "";
+            document.getElementById("inRef").value = "";
+            document.getElementById("inPartner").value = "Local Bank";
+            document.getElementById("syncBox").value = "";
+            autoPrefixPart = "";
+            userSuffixPart = "";
+            reqLocked = false;
+            document.getElementById("previewWorkspace").style.display = "none";
+            resetFieldReadonlyState();
+            togglePartnerFields();
+            checkDefaultDepositor();
+            saveToConfig();
+        }
+
+        function executeSecureCapture(elementId, filePrefix) {
+            const targetElement = document.getElementById(elementId);
+            const reqNo = document.getElementById("inReqNo").value || "UNSPECIFIED";
+            const rect = targetElement.getBoundingClientRect();
+
+            if (typeof html2canvas !== 'undefined') {
+                html2canvas(targetElement, {
+                    scale: 3, 
+                    useCORS: true,
+                    allowTaint: true, 
+                    backgroundColor: "#ffffff", 
+                    logging: false,
+                    onclone: (clonedDoc) => {
+                        const clonedTarget = clonedDoc.getElementById(elementId);
+                        if (clonedTarget) {
+                            clonedTarget.style.height = rect.height + 'px';
+                            clonedTarget.style.maxHeight = rect.height + 'px';
+                            clonedTarget.style.overflow = 'hidden';
+                            clonedTarget.style.margin = '0';
+                            clonedTarget.style.paddingBottom = '24px'; 
+                        }
+                    }
+                }).then(canvas => {
+                    canvas.toBlob(blob => {
+                        triggerDownloadBlob(blob, `${filePrefix}_${reqNo}.jpg`);
+                    }, "image/jpeg", 0.95);
+                }).catch(() => runSvgOfflineFallback(targetElement, filePrefix, reqNo));
+            } else {
+                runSvgOfflineFallback(targetElement, filePrefix, reqNo);
+            }
+        }
+
+        function runSvgOfflineFallback(element, filePrefix, reqNo) {
+            try {
+                let inlineStyles = ""; 
+                for (const sheet of document.styleSheets) {
+                    try {
+                        for (const rule of sheet.cssRules) {
+                            inlineStyles += rule.cssText;
+                        }
+                    } catch (e) {}
+                }
+
+                const cleanHtml = element.outerHTML.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "");
+                const width = element.offsetWidth || 420;
+                const height = element.offsetHeight || 560;
+
+                const svgDataUri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`
+                    <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+                        <foreignObject width="100%" height="100%">
+                            <div xmlns="http://www.w3.org/1999/xhtml" style="margin:0; padding:0; height:100%; overflow:hidden;">
+                                <style>${inlineStyles}</style>
+                                ${cleanHtml}
+                            </div>
+                        </foreignObject>
+                    </svg>
+                `)}`;
+
+                const imageElement = new Image();
+                imageElement.crossOrigin = "anonymous";
+                imageElement.src = svgDataUri;
+                
+                imageElement.onload = function() {
+                    const canvas = document.createElement("canvas");
+                    canvas.width = width * 2; 
+                    canvas.height = height * 2;
+                    const context = canvas.getContext("2d");
+                    
+                    context.fillStyle = "#ffffff";
+                    context.fillRect(0, 0, canvas.width, canvas.height);
+                    context.drawImage(imageElement, 0, 0, width * 2, height * 2);
+                    
+                    canvas.toBlob(blob => {
+                        triggerDownloadBlob(blob, `${filePrefix}_${reqNo}.jpg`);
+                    }, "image/jpeg", 0.95);
+                };
+                imageElement.onerror = function() {
+                    alert("⚠️ Device Context Failure:\nYour mobile device security architecture prevents rendering files.");
+                };
+            } catch(err) {
+                alert("Offline generation engine exception encountered.");
+            }
+        }
+
+        function triggerDownloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.download = filename;
+            link.href = url;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 150);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromConfig();
+            togglePartnerFields();
+            const loadParam = new URLSearchParams(location.search).get('load');   // one-tap link from the "Receipt code" email
+            if (loadParam) {
+                try {
+                    applyJSONToForm(decodeURIComponent(atob(loadParam.replace(/ /g, '+'))));
+                    saveToConfig(); generateReceipt();
+                    history.replaceState(null, '', location.pathname);
+                } catch (e) {}
+            }
+            if (!document.getElementById("inDepositor").value) {
+                checkDefaultDepositor();
+            }
+        });
+    </script>
+  <script src="hanul-addon.js"></script>
+</body>
+</html>
